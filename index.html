@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daftar Build Sepeda</title>
+<meta name="claude:search" content="Aplikasi checklist untuk mencatat komponen build sepeda, jenis barang, harga, dan total biaya yang dihitung otomatis dari barang yang sudah dipilih.">
+<style>
+:root{--bg:#ffffff;--card:#ffffff;--text:#0f2a5c;--muted:#3b5b8c;--border:#93c5fd;--accent:#1d4ed8;--ok:#16a34a;--danger:#dc2626;color-scheme:light}
+
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px)}
+.wrap{max-width:960px;margin:0 auto;padding:20px 0 40px}
+h1{font-size:1.5rem;margin:0 0 4px;color:var(--accent)}
+.sub{color:var(--muted);margin:0 0 18px;font-size:.92rem}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:14px}
+.stat small{color:#dbeafe;font-size:.8rem}
+.stat strong{display:block;font-size:1.2rem;margin-top:4px;word-break:break-word}
+.stat.big strong{font-size:1.4rem}
+.bar{height:8px;background:#ffffff55;border-radius:99px;overflow:hidden;margin-top:8px}
+.bar span{display:block;height:100%;background:#ffffff;width:0;transition:width .3s}
+
+.card{background:var(--card);border:2px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{font-size:1rem;margin:0 0 12px}
+
+.form{display:grid;grid-template-columns:2fr 1.4fr 1fr auto;gap:8px}
+input,select,button{font:inherit;color:var(--text)}
+input,select{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 10px;min-width:0;width:100%}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+button:hover{filter:brightness(1.05)}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+.toolbar .left{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toolbar select{width:auto}
+
+.group{margin-bottom:14px}
+.ghead{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid var(--border);margin-bottom:6px;color:var(--muted);font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.row{display:grid;grid-template-columns:28px 1fr 160px 36px;gap:10px;align-items:center;padding:8px 4px;border-radius:8px}
+.row:hover{background:var(--bg)}
+.row.done .nama{text-decoration:line-through;opacity:.6}
+.row input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);cursor:pointer;margin:0}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-width:0}
+.nama{font-weight:500}
+.harga{text-align:right}
+.del{background:transparent;color:var(--danger);border:1px solid var(--border);padding:6px 0;width:36px}
+.empty{color:var(--muted);text-align:center;padding:24px 0}
+.gsum{font-size:.85rem;color:var(--text);text-transform:none;letter-spacing:0;font-weight:500}
+
+@media (max-width:640px){
+  .form{grid-template-columns:1fr 1fr}
+  .form input[data-f=nama]{grid-column:1/-1}
+  .form button{grid-column:1/-1}
+  .row{grid-template-columns:24px 1fr 36px}
+  .row .harga{grid-column:2;grid-row:2;text-align:left}
+  .row .del{grid-column:3;grid-row:1/3}
+  .info{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .wrap{padding:12px 0 32px}
+  h1{font-size:1.25rem}
+  .sub{font-size:.85rem;margin-bottom:12px}
+  .stats{grid-template-columns:1fr 1fr;gap:8px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 0;margin-bottom:8px}
+  .stat{padding:10px}
+  .stat small{font-size:.72rem}
+  .stat strong{font-size:.95rem}
+  .stat.big strong{font-size:1.1rem}
+  .card{padding:12px}
+  input,select,button{font-size:16px}
+  button{min-height:44px}
+  .toolbar{flex-direction:column;align-items:stretch}
+  .toolbar .left{justify-content:space-between}
+  .toolbar select{width:auto;flex:1}
+  .row{padding:10px 4px}
+  .row input[type=checkbox]{width:24px;height:24px}
+  .del{height:44px;padding:0}
+  .harga{min-height:40px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Daftar Build Sepeda</h1>
+  <p class="sub" id="sub">Centang komponen yang sudah dipilih. Total dihitung otomatis dari barang yang dicentang.</p>
+
+  <div class="stats">
+    <div class="stat big"><small>Total semua komponen</small><strong id="sTotal">Rp 0</strong></div>
+    <div class="stat"><small>Sudah dipilih (tercentang)</small><strong id="sOk">Rp 0</strong></div>
+    <div class="stat"><small>Belum dipilih</small><strong id="sSisa">Rp 0</strong></div>
+    <div class="stat"><small>Progres checklist</small><strong id="sPct">0 / 0 barang</strong><div class="bar"><span id="sBar"></span></div></div>
+  </div>
+
+  <div class="card">
+    <h2>Tambah komponen</h2>
+    <div class="form">
+      <input id="fNama" data-f="nama" placeholder="Nama barang, mis. Shimano Deore M6100 Derailleur">
+      <select id="fJenis"></select>
+      <input id="fHarga" inputmode="numeric" placeholder="Harga (Rp)">
+      <button id="fTambah">Tambah</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="left">
+        <label for="filter" style="color:var(--muted);font-size:.9rem">Tampilkan jenis:</label>
+        <select id="filter"></select>
+      </div>
+      <button class="ghost" id="reset">Hapus semua centang</button>
+    </div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<script>
+const KATEGORI = ['Rangka & Fork','Groupset','Roda & Ban','Pengereman','Cockpit','Sadel & Pedal','Aksesoris','Lainnya'];
+const SEED = [
+  {nama:'Frame',jenis:'Rangka & Fork'},
+  {nama:'Fork',jenis:'Rangka & Fork'},
+  {nama:'Shifter',jenis:'Groupset'},
+  {nama:'Derailleur depan',jenis:'Groupset'},
+  {nama:'Derailleur belakang',jenis:'Groupset'},
+  {nama:'Kaset',jenis:'Groupset'},
+  {nama:'Rantai',jenis:'Groupset'},
+  {nama:'Crankset',jenis:'Groupset'},
+  {nama:'Bottom bracket',jenis:'Groupset'},
+  {nama:'Velg depan',jenis:'Roda & Ban'},
+  {nama:'Velg belakang',jenis:'Roda & Ban'},
+  {nama:'Hub depan',jenis:'Roda & Ban'},
+  {nama:'Hub belakang',jenis:'Roda & Ban'},
+  {nama:'Ban',jenis:'Roda & Ban'},
+  {nama:'Rem (brake set)',jenis:'Pengereman'},
+  {nama:'Stang',jenis:'Cockpit'},
+  {nama:'Stem',jenis:'Cockpit'},
+  {nama:'Headset',jenis:'Cockpit'},
+  {nama:'Grip',jenis:'Cockpit'},
+  {nama:'Sadel',jenis:'Sadel & Pedal'},
+  {nama:'Seatpost',jenis:'Sadel & Pedal'},
+  {nama:'Pedal',jenis:'Sadel & Pedal'},
+  {nama:'Lampu depan & belakang',jenis:'Aksesoris'},
+  {nama:'Bottle cage',jenis:'Aksesoris'},
+];
+const KEY = 'daftar-build-sepeda-v1';
+
+const fmt = n => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(n||0));
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toNum = v => parseInt(String(v).replace(/\D/g,''),10) || 0;
+const uid = () => Math.random().toString(36).slice(2,9);
+
+function load(){
+  try{
+    const s = localStorage.getItem(KEY);
+    if(s) return JSON.parse(s);
+  }catch(e){}
+  return SEED.map(x => ({id:uid(), nama:x.nama, jenis:x.jenis, harga:0, ok:false}));
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(items)); }catch(e){ document.getElementById('sub').textContent = 'Data tidak tersimpan di tampilan ini. Buka lewat tautan artifact agar checklist tetap tersimpan.'; }
+}
+
+let items = load();
+let filter = 'Semua';
+
+function optionsJenis(selected){
+  return KATEGORI.map(k => `<option ${k===selected?'selected':''}>${k}</option>`).join('');
+}
+
+function initControls(){
+  document.getElementById('fJenis').innerHTML = optionsJenis('Groupset');
+  document.getElementById('filter').innerHTML =
+    `<option value="Semua">Semua</option>` + KATEGORI.map(k=>`<option>${k}</option>`).join('');
+}
+
+function row(i){
+  return `<div class="row ${i.ok?'done':''}">
+    <input type="checkbox" data-act="ok" data-id="${i.id}" ${i.ok?'checked':''} aria-label="Sudah dipilih">
+    <div class="info">
+      <input class="nama" data-act="nama" data-id="${i.id}" value="${esc(i.nama)}">
+      <select data-act="jenis" data-id="${i.id}">${optionsJenis(i.jenis)}</select>
+    </div>
+    <input class="harga" inputmode="numeric" data-act="harga" data-id="${i.id}" value="${i.harga?new Intl.NumberFormat('id-ID').format(i.harga):''}" placeholder="0">
+    <button class="del" data-act="hapus" data-id="${i.id}" title="Hapus">✕</button>
+  </div>`;
+}
+
+function render(){
+  // Ringkasan total
+  const total = items.reduce((a,b)=>a+(b.harga||0),0);
+  const dipilih = items.filter(i=>i.ok);
+  const totalOk = dipilih.reduce((a,b)=>a+(b.harga||0),0);
+  const pct = items.length ? Math.round(dipilih.length/items.length*100) : 0;
+  document.getElementById('sTotal').textContent = fmt(total);
+  document.getElementById('sOk').textContent = fmt(totalOk);
+  document.getElementById('sSisa').textContent = fmt(total - totalOk);
+  document.getElementById('sPct').textContent = `${pct}% (${dipilih.length} / ${items.length} barang)`;
+  document.getElementById('sBar').style.width = pct + '%';
+
+  // Daftar per jenis
+  const list = items.filter(i => filter==='Semua' || i.jenis===filter);
+  const groups = KATEGORI.map(k => ({k, arr:list.filter(i=>i.jenis===k)})).filter(g=>g.arr.length);
+  const html = groups.length ? groups.map(g => {
+    const sub = g.arr.reduce((a,b)=>a+(b.harga||0),0);
+    return `<div class="group">
+      <div class="ghead"><span>${esc(g.k)}</span><span class="gsum">Subtotal: ${fmt(sub)}</span></div>
+      ${g.arr.map(row).join('')}
+    </div>`;
+  }).join('') : `<div class="empty">Belum ada komponen. Tambahkan lewat form di atas.</div>`;
+  document.getElementById('list').innerHTML = html;
+}
+
+// Tambah barang baru
+document.getElementById('fTambah').addEventListener('click', () => {
+  const nama = document.getElementById('fNama').value.trim();
+  if(!nama){ document.getElementById('fNama').focus(); return; }
+  items.push({
+    id: uid(),
+    nama,
+    jenis: document.getElementById('fJenis').value,
+    harga: toNum(document.getElementById('fHarga').value),
+    ok: false
+  });
+  document.getElementById('fNama').value = '';
+  document.getElementById('fHarga').value = '';
+  save(); render();
+  document.getElementById('fNama').focus();
+});
+document.getElementById('fNama').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('fTambah').click(); });
+document.getElementById('fHarga').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('fTambah').click(); });
+
+// Filter jenis
+document.getElementById('filter').addEventListener('change', e => { filter = e.target.value; render(); });
+
+// Hapus semua centang
+document.getElementById('reset').addEventListener('click', () => {
+  items.forEach(i => i.ok = false);
+  save(); render();
+});
+
+// Delegasi event untuk checkbox, edit nama/jenis/harga, dan hapus
+document.getElementById('list').addEventListener('change', e => {
+  const act = e.target.dataset.act;
+  if(!act) return;
+  const item = items.find(i => i.id === e.target.dataset.id);
+  if(!item) return;
+  if(act==='ok') item.ok = e.target.checked;
+  if(act==='nama') item.nama = e.target.value.trim() || item.nama;
+  if(act==='jenis') item.jenis = e.target.value;
+  if(act==='harga') item.harga = toNum(e.target.value);
+  save(); render();
+});
+document.getElementById('list').addEventListener('click', e => {
+  const btn = e.target.closest('[data-act="hapus"]');
+  if(!btn) return;
+  items = items.filter(i => i.id !== btn.dataset.id);
+  save(); render();
+});
+
+initControls();
+render();
+</script>
+</body>
+</html>
